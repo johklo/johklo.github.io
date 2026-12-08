@@ -382,6 +382,7 @@ Oracle Application Continuity는 연결이 끊기면 DB가 그 요청의 작업�
 
 ### 관련 사례와 문서
 
+- [Spring Boot graceful shutdown: Kubernetes에서 요청을 끊지 않고 Pod 내리기](/docs/tech/spring-boot-graceful-shutdown/): 배포·노드 drain 같은 계획된 종료에서 HikariCP 풀이 닫히는 순서와 진행 중 연결의 처리
 - [Red Hat: Configure HikariCP for Spring Boot on OpenShift 4](https://developers.redhat.com/articles/2026/11/20/configure-hikaricp-spring-boot-red-hat-openshift-4): 장애 뒤 연결 추가 스레드가 소켓 읽기에서 멈춘 사례와 keepalive·수명 설정
 - [우아한형제들: 절대적 Rule을 지켜 – Config Checker 개발기](https://techblog.woowahan.com/7242/): 설정 원인 장애를 검토한 뒤 Hikari `maxLifetime`을 RDS `wait_timeout`보다 짧게 두도록 설정 검사기를 만든 사례
 - [AWS: Fast failover with Amazon Aurora PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.BestPractices.FastFailover.html): 패킷 차단 시험, TCP keepalive, JDBC `socketTimeout`/`connectTimeout`, JVM DNS TTL 권장
