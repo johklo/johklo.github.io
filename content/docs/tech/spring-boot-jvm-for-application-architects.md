@@ -9,7 +9,7 @@ draft: false
 
 애플리케이션 아키텍트에게 필요한 것은 Spring Boot 사용법보다 런타임이 어떻게 움직이는지에 대한 이해다. 타임아웃, 풀 크기, 메모리 한도, 종료 시간은 서로 맞물려 있고, 하나를 정하면 다른 값의 범위가 정해진다. 이 글은 Kubernetes(AKS) 위에서 Spring Boot 서비스를 설계하고 장애 원인을 판단할 때 알아야 하는 항목을 영역별로 정리했다.
 
-기준은 Java 21, Spring Boot 3.x, Kubernetes 1.30 이상이다. 기본값은 버전마다 바뀌므로 적용 전에 사용하는 버전의 문서로 다시 확인해야 한다. 종료 수명 주기와 커넥션 복구는 별도 글에 자세히 정리했다.
+기준은 Java 21, Spring Boot 3.x, Kubernetes 1.30 이상이다. 기본값은 버전마다 바뀌므로 적용 전에 사용하는 버전의 문서로 다시 확인해야 한다. 이 글의 기본값은 2026-12-09에 JDK 21 `java` 명령 문서, HotSpot 소스(`os::is_server_class_machine`), Spring Boot 공통 애플리케이션 속성 문서와 Actuator 문서로 확인했다. 종료 수명 주기와 커넥션 복구는 별도 글에 자세히 정리했다.
 
 - [Spring Boot graceful shutdown: Kubernetes에서 요청을 끊지 않고 Pod 내리기](/docs/tech/spring-boot-graceful-shutdown/)
 - [HikariCP 연결 복구: 끊긴 연결이 풀에 남을 때](/docs/tech/hikaricp-rapid-recovery/)
@@ -20,7 +20,7 @@ draft: false
 | --- | --- | --- |
 | 메모리 구조 | Heap(Young, Old), Metaspace, 스레드 스택, Direct buffer, 코드 캐시 | 컨테이너 메모리 한도는 Heap에 비Heap을 더한 값으로 잡는다 |
 | 컨테이너 인식 | JVM은 cgroup의 메모리, CPU 한도를 읽는다. `-XX:MaxRAMPercentage` 기본값은 25% | 옵션 없이 띄우면 한도의 1/4만 Heap으로 쓴다. 보통 70~75%로 지정한다 |
-| GC 선택 | 기본은 G1이지만, JVM이 서버급이 아니라고 판단하면(CPU 2개 미만 또는 메모리 약 1.8GB 미만) Serial GC를 고른다 | 작은 Pod에서 GC 멈춤이 길면 GC 로그로 어떤 GC가 선택됐는지 먼저 본다 |
+| GC 선택 | 기본은 G1이지만, JVM이 서버급이 아니라고 판단하면(활성 프로세서 2개 미만 또는 메모리 1792MB 미만) Serial GC를 고른다. 컨테이너에서는 CPU, 메모리 한도가 이 판단에 쓰인다 | 작은 Pod에서 GC 멈춤이 길면 GC 로그로 어떤 GC가 선택됐는지 먼저 본다 |
 | CPU 한도 | `availableProcessors`가 CPU limit을 따른다. GC, JIT, 공용 스레드 풀 크기가 이 값으로 정해진다 | limit이 낮으면 CFS 스로틀링으로 응답 지연이 튄다. 지연 목표가 엄격한 서비스는 limit과 request를 함께 검토한다 |
 | 스레드 | 플랫폼 스레드, 가상 스레드(Java 21), 스레드 덤프 읽는 법 | 스레드가 무엇을 기다리는지(DB, 외부 API, 잠금) 덤프로 구분할 수 있어야 한다 |
 | 신호와 종료 | SIGTERM은 shutdown hook을 실행하고, SIGKILL은 아무 코드도 실행하지 않는다 | Java가 컨테이너의 PID 1이 되도록 exec 형식 ENTRYPOINT를 쓴다 |
@@ -53,7 +53,7 @@ Spring Boot, Spring Framework, Java LTS, 내장 웹서버 버전은 함께 움�
 | --- | --- | --- |
 | Tomcat 스레드 | `server.tomcat.threads.max` 기본 200, 대기열 `accept-count` 기본 100 | 스레드 수, 커넥션 풀 크기, 하위 호출 타임아웃을 같이 정한다. 하위 호출이 느려지면 스레드가 먼저 고갈된다 |
 | keep-alive | 클라이언트, LB, 프록시가 연결을 재사용한다 | 앞단 유휴 타임아웃보다 서버의 keep-alive 타임아웃이 짧아야 끊긴 연결로 요청이 가지 않는다 |
-| 가상 스레드 | `spring.threads.virtual.enabled=true`(Spring Boot 3.2 이상, Java 21) | 블로킹 I/O가 많은 서비스에 유리하다. 스레드 수 제한이 사라지므로 커넥션 풀과 하위 시스템이 실제 상한이 된다. `synchronized` 안의 블로킹은 Java 21~23에서 캐리어 스레드를 붙잡는다(pinning) |
+| 가상 스레드 | `spring.threads.virtual.enabled=true`(Spring Boot 3.2 이상, Java 21), 기본값 `false` | 블로킹 I/O가 많은 서비스에 유리하다. 켜면 `server.tomcat.threads.max`가 적용되지 않으므로 커넥션 풀과 하위 시스템이 실제 상한이 된다. `synchronized` 안의 블로킹이 캐리어 스레드를 붙잡는 문제(pinning)는 Java 21~23에 있고, JDK 24(JEP 491)에서 대부분 해소됐다 |
 | MVC와 WebFlux | WebFlux는 논블로킹 드라이버와 함께 써야 이점이 있다 | JDBC처럼 블로킹 드라이버를 쓰면 WebFlux보다 MVC와 가상 스레드가 단순하다 |
 | `@Async`, `@Scheduled` | Spring Boot가 기본 Executor를 만든다 | 풀 크기, 큐 크기, 거부 정책, 종료 대기(`spring.task.*.shutdown.await-termination`)를 명시한다 |
 
@@ -103,7 +103,7 @@ Spring Boot, Spring Framework, Java LTS, 내장 웹서버 버전은 함께 움�
 
 | 영역 | 확인할 지표, 기능 |
 | --- | --- |
-| Actuator | 웹으로는 기본적으로 `health`만 노출된다. 노출 범위를 늘릴 때는 별도 포트나 인증으로 보호한다 |
+| Actuator | HTTP와 JMX 모두 기본적으로 `health`만 노출된다. 노출 범위를 늘릴 때는 별도 포트나 인증으로 보호한다 |
 | JVM | GC 멈춤 시간과 횟수, Heap 사용량, 스레드 수, CPU 스로틀링 |
 | 요청 | HTTP 응답 시간 분포(p95, p99), 상태 코드별 건수, Tomcat 사용 중 스레드 수 |
 | 커넥션 풀 | `hikaricp.connections.active`, `hikaricp.connections.pending`, 연결 획득 시간 |
