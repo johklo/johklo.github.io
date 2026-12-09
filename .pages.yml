@@ -73,7 +73,7 @@ content:
         label: Tech
         type: collection
         path: content/docs/tech
-        exclude: [_index.md, "machine-learning-platform-engineering/**", "ai-agents-and-applications/**", "ops/**"]
+        exclude: [_index.md, "machine-learning-platform-engineering/**", "ai-agents-and-applications/**", "ops/**", "spring-boot-for-architects/**"]
         filename: { template: "{year}-{month}-{day}-{primary}.md", field: create }
         view: &view
           fields: [title, date]
@@ -115,6 +115,14 @@ content:
         label: "Tech / AI Agents and Applications"
         type: collection
         path: content/docs/tech/ai-agents-and-applications
+        exclude: [_index.md]
+        filename: { template: "{primary}.md", field: create }
+        view: *book_series_view
+        fields: *doc_fields
+      - name: spring-boot-for-architects
+        label: "Tech / Spring Boot for Application Architects"
+        type: collection
+        path: content/docs/tech/spring-boot-for-architects
         exclude: [_index.md]
         filename: { template: "{primary}.md", field: create }
         view: *book_series_view

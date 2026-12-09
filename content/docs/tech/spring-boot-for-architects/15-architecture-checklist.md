@@ -1,11 +1,15 @@
 ---
-title: "애플리케이션 아키텍트가 알아야 할 Spring Boot와 JVM"
+title: "15. 아키텍처 점검표: Spring Boot와 JVM"
 description: "컨테이너 위 Spring Boot 서비스를 설계할 때 판단해야 하는 JVM 메모리, GC, 스레드, 커넥션 풀, 트랜잭션, 종료 수명 주기, 관측성 항목과 점검 기준"
 date: 2026-12-09T09:00:00+09:00
-tags: ["spring-boot", "jvm", "kubernetes", "architecture", "resilience"]
+weight: 150
+tags: ["spring-boot-for-architects", "spring-boot", "jvm", "kubernetes", "architecture", "resilience"]
+aliases: ["/docs/tech/spring-boot-jvm-for-application-architects/"]
 math: false
 draft: false
 ---
+
+시리즈 앞 글들에서 다룬 내용을 설계 점검 항목으로 모았다. 각 영역의 동작 원리는 해당 글에 있고, 이 글은 설계 리뷰나 운영 전환 전에 한 번에 확인하는 용도다.
 
 애플리케이션 아키텍트에게 필요한 것은 Spring Boot 사용법보다 런타임이 어떻게 움직이는지에 대한 이해다. 타임아웃, 풀 크기, 메모리 한도, 종료 시간은 서로 맞물려 있고, 하나를 정하면 다른 값의 범위가 정해진다. 이 글은 Kubernetes(AKS) 위에서 Spring Boot 서비스를 설계하고 장애 원인을 판단할 때 알아야 하는 항목을 영역별로 정리했다.
 
@@ -52,7 +56,7 @@ Spring Boot, Spring Framework, Java LTS, 내장 웹서버 버전은 함께 움�
 | 주제 | 기본 동작 | 판단할 일 |
 | --- | --- | --- |
 | Tomcat 스레드 | `server.tomcat.threads.max` 기본 200, 대기열 `accept-count` 기본 100 | 스레드 수, 커넥션 풀 크기, 하위 호출 타임아웃을 같이 정한다. 하위 호출이 느려지면 스레드가 먼저 고갈된다 |
-| keep-alive | 클라이언트, LB, 프록시가 연결을 재사용한다 | 앞단 유휴 타임아웃보다 서버의 keep-alive 타임아웃이 짧아야 끊긴 연결로 요청이 가지 않는다 |
+| keep-alive | 클라이언트, LB, 프록시가 연결을 재사용한다 | 서버의 keep-alive 타임아웃을 앞단(LB, 프록시) 유휴 타임아웃보다 길게 잡는다. 서버가 먼저 연결을 닫으면 앞단이 닫힌 연결에 요청을 보내 502가 난다 |
 | 가상 스레드 | `spring.threads.virtual.enabled=true`(Spring Boot 3.2 이상, Java 21), 기본값 `false` | 블로킹 I/O가 많은 서비스에 유리하다. 켜면 `server.tomcat.threads.max`가 적용되지 않으므로 커넥션 풀과 하위 시스템이 실제 상한이 된다. `synchronized` 안의 블로킹이 캐리어 스레드를 붙잡는 문제(pinning)는 Java 21~23에 있고, JDK 24(JEP 491)에서 대부분 해소됐다 |
 | MVC와 WebFlux | WebFlux는 논블로킹 드라이버와 함께 써야 이점이 있다 | JDBC처럼 블로킹 드라이버를 쓰면 WebFlux보다 MVC와 가상 스레드가 단순하다 |
 | `@Async`, `@Scheduled` | Spring Boot가 기본 Executor를 만든다 | 풀 크기, 큐 크기, 거부 정책, 종료 대기(`spring.task.*.shutdown.await-termination`)를 명시한다 |
