@@ -13,12 +13,17 @@ Source for <https://johklo.github.io/>, built with Hugo and the [Hextra](https:/
 | `static/images/` | Images uploaded from the editor. |
 | `.pages.yml` | Pages CMS editor configuration. |
 | `static/google*.html`, `static/robots.txt` | Search Console verification and crawl policy. |
+| `content/docs/ai/_index.md` | Links to the AI notes, which live in the private `ai-notes-private` repository. |
+| `layouts/list.rss.xml` | RSS with descriptions only, not full article text. |
 | `layouts/`, `assets/css/custom.css` | Small theme overrides (section list shortcode, Pretendard font). |
 | `themes/hextra` | Hextra theme, pinned as a git submodule. |
 | `.github/workflows/hugo.yml` | Builds and deploys to GitHub Pages on every push to `master`. |
 | `tools/check_public_site.py` | Checks that tracked static files are approved public images or site metadata. |
 
 Old `/wiki/...`, `/blog/...` and removed-category URLs redirect to their new `/docs/...` pages through each page's `aliases`.
+
+Every page carries a `noindex` robots tag through the `cascade` in `hugo.yaml`, and `robots.txt` disallows AI crawlers.
+This is a request to well-behaved crawlers, not access control: anything in this repository is public.
 
 ## Editing from the site
 

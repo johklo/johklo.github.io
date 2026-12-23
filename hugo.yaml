@@ -39,6 +39,13 @@ markup:
           block: [['\[', '\]'], ['$$', '$$']]
           inline: [['\(', '\)']]
 
+# Ask search engines not to index any page (the theme turns this into a robots meta tag).
+cascade:
+  - target:
+      path: '{/,/**}'
+    params:
+      noindex: true
+
 taxonomies:
   tag: tags
 
