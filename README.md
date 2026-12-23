@@ -13,7 +13,7 @@ Source for <https://johklo.github.io/>, built with Hugo and the [Hextra](https:/
 | `static/images/` | Images uploaded from the editor. |
 | `.pages.yml` | Pages CMS editor configuration. |
 | `static/google*.html`, `static/robots.txt` | Search Console verification and crawl policy. |
-| `content/docs/ai/_index.md` | Links to the AI notes, which live in the private `ai-notes-private` repository. |
+| `content/docs/ai/_index.md` | Links to the AI notes, which live in the `ai-notes` repository. |
 | `layouts/list.rss.xml` | RSS with descriptions only, not full article text. |
 | `layouts/`, `assets/css/custom.css` | Small theme overrides (section list shortcode, Pretendard font). |
 | `themes/hextra` | Hextra theme, pinned as a git submodule. |
